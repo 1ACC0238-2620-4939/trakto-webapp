@@ -1,9 +1,8 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
-    kotlin("plugin.serialization") version "2.4.21"
-
-    //id("org.jetbrains.kotlin.plugin.serialization") version "2.2.10"
+    //kotlin("plugin.serialization") version "2.4.21"
+    id("org.jetbrains.kotlin.plugin.serialization") version "2.2.10"
 
     id("com.google.devtools.ksp")
     id("com.google.dagger.hilt.android")
@@ -77,7 +76,8 @@ dependencies {
     implementation(libs.converter.kotlinx.serialization)
 
     // Convertir JSON a data classes
-    implementation(platform(libs.kotlinx.serialization.json))
+    implementation(libs.kotlinx.serialization.json)
+
 
 
 
