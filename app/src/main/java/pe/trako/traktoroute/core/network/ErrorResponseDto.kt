@@ -8,4 +8,7 @@ data class ErrorResponseDto(
     val message: String? = null,
     val details: String? = null,
     val error: String? = null,
-)
+){
+    val readableMessage: String
+        get() = details ?: message ?: error ?: "Error desconocido"
+}
