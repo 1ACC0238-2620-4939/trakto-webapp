@@ -16,6 +16,7 @@ import pe.trako.traktoroute.core.presentation.components.layout.TopBarComponent
 fun HomeView(
     onDriversClick: () -> Unit,
     onVehiclesClick: () -> Unit,
+    onTripsClick: () -> Unit,
 ) {
     Scaffold(
         topBar = { TopBarComponent(title = "TraktoRoute") }
@@ -35,6 +36,11 @@ fun HomeView(
             ButtonPrimaryComponent(
                 text = "Vehículos",
                 onClick = onVehiclesClick,
+                modifier = Modifier.fillMaxWidth()
+            )
+            ButtonPrimaryComponent(
+                text = "Viajes",
+                onClick = onTripsClick,
                 modifier = Modifier.fillMaxWidth()
             )
         }

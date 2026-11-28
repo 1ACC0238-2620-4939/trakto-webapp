@@ -2,6 +2,9 @@ package pe.trako.traktoroute.fleet.presentation.navigation
 
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import pe.trako.traktoroute.fleet.presentation.views.DriverDetailView
+import pe.trako.traktoroute.fleet.presentation.views.DriverFormView
+import pe.trako.traktoroute.fleet.presentation.views.DriverListView
 import pe.trako.traktoroute.fleet.presentation.views.VehicleDetailView
 import pe.trako.traktoroute.fleet.presentation.views.VehicleFormView
 import pe.trako.traktoroute.fleet.presentation.views.VehicleListView
@@ -11,7 +14,7 @@ fun EntryProviderScope<NavKey>.fleetEntries(
     onNavigate: (NavKey) -> Unit,
     onBack: () -> Unit,
 ) {
-    /*
+
     // ---- Drivers ----
     entry<DriverList> {
         DriverListView(
@@ -26,7 +29,7 @@ fun EntryProviderScope<NavKey>.fleetEntries(
     entry<DriverDetail> { key ->
         DriverDetailView(driverId = key.driverId, onBack = onBack)
     }
-    */
+
     // ---- Vehicles ----
     entry<VehicleList> {
         VehicleListView(

@@ -11,6 +11,8 @@ import androidx.navigation3.ui.NavDisplay
 import pe.trako.traktoroute.fleet.presentation.navigation.DriverList
 import pe.trako.traktoroute.fleet.presentation.navigation.VehicleList
 import pe.trako.traktoroute.fleet.presentation.navigation.fleetEntries
+import pe.trako.traktoroute.trip.presentation.navigation.TripList
+import pe.trako.traktoroute.trip.presentation.navigation.tripEntries
 
 @Composable
 fun AppNavigation() {
@@ -30,10 +32,12 @@ fun AppNavigation() {
             entry<Home> {
                 HomeView(
                     onDriversClick = { onNavigate(DriverList) },
-                    onVehiclesClick = { onNavigate(VehicleList) }
+                    onVehiclesClick = { onNavigate(VehicleList) },
+                    onTripsClick = { onNavigate(TripList) },
                 )
             }
             fleetEntries(onNavigate = onNavigate, onBack = onBack)
+            tripEntries(onNavigate = onNavigate, onBack = onBack)
         }
     )
 }
