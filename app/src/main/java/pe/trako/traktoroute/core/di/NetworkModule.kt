@@ -13,7 +13,9 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
-    private const val BASE_URL = "http://10.0.2.2:8080/"
+
+    private const val BASE_URL = "https://trakto-backend.onrender.com/"
+    //private const val BASE_URL = "http://10.0.2.2:8080/"
 
     @Provides // cuando alguien necesite este tipo de retorno, Hilt llama a esta función
     @Singleton // Hilt crea el objeto una sola vez y reutiliza siempre la misma instancia
