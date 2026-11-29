@@ -26,4 +26,8 @@ internal class VehiclesViewModel(private val repository: VehicleRepository) : Re
     fun toggleActive(vehicle: Vehicle) = request {
         repository.setActive(vehicle.id, active = vehicle.status != VehicleStatus.ACTIVE)
     }
+
+    fun delete(vehicleId: String) = request {
+        repository.delete(vehicleId)
+    }
 }

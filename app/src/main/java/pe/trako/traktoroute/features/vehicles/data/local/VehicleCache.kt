@@ -29,6 +29,9 @@ internal interface VehicleDao {
     @Query("SELECT * FROM vehicles ORDER BY plateNumber, vehicleId")
     fun observe(): Flow<List<VehicleEntity>>
 
+    @Query("DELETE FROM vehicles WHERE vehicleId = :vehicleId")
+    suspend fun deleteById(vehicleId: String)
+
     @Query("DELETE FROM vehicles")
     suspend fun deleteAll()
 

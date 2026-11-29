@@ -47,6 +47,16 @@ internal class CachedVehicleRepository(
         api.changeStatus(vehicleId, if (active) "activate" else "deactivate")
     }
 
+    override suspend fun delete(vehicleId: String) = lock.withLock {
+        val response = backendCall { api.delete(vehicleId) }
+        if (!response.isSuccessful) {
+            val errMsg = response.errorBody()?.string()?.takeIf { it.isNotBlank() }
+                ?: "No se puede eliminar este camión porque tiene viajes asociados."
+            throw pe.trako.traktoroute.shared.domain.BackendFailure.Http(response.code(), errMsg)
+        }
+        dao.deleteById(vehicleId)
+    }
+
     private suspend fun save(command: suspend () -> VehicleResponse) = lock.withLock {
         dao.upsert(backendCall(command).toEntity())
     }

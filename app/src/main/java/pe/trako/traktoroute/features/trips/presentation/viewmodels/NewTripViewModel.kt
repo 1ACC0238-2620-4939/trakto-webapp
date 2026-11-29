@@ -45,7 +45,9 @@ internal data class TripForm(
     val vehicleId: String,
     val origin: WaypointInput,
     val destination: WaypointInput,
-    val scheduledAt: String
+    val scheduledAt: String,
+    val clientOrganizationId: String? = null,
+    val clientOrganizationName: String? = null
 )
 
 internal class NewTripViewModel(
@@ -82,7 +84,9 @@ internal class NewTripViewModel(
             vehicleId = form.vehicleId,
             origin = form.origin.toDomain(),
             destination = form.destination.toDomain(),
-            scheduledAt = parseSchedule(form.scheduledAt)
+            scheduledAt = parseSchedule(form.scheduledAt),
+            clientOrganizationId = form.clientOrganizationId,
+            clientOrganizationName = form.clientOrganizationName
         )
         mutableCreatedTrip.value = trips.create(draft)
     }

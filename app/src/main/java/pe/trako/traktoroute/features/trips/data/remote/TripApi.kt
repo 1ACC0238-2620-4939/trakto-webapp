@@ -41,7 +41,9 @@ internal data class CreateTripRequest(
     val destinationAddress: String,
     val destinationLatitude: Double,
     val destinationLongitude: Double,
-    val scheduledAt: String
+    val scheduledAt: String,
+    val clientOrganizationId: String? = null,
+    val clientOrganizationName: String? = null
 )
 
 internal fun TripDraft.toRequest(): CreateTripRequest = CreateTripRequest(
@@ -53,7 +55,9 @@ internal fun TripDraft.toRequest(): CreateTripRequest = CreateTripRequest(
     destinationAddress = destination.address,
     destinationLatitude = destination.coordinates.latitude,
     destinationLongitude = destination.coordinates.longitude,
-    scheduledAt = scheduledAt.toString()
+    scheduledAt = scheduledAt.toString(),
+    clientOrganizationId = clientOrganizationId,
+    clientOrganizationName = clientOrganizationName
 )
 
 internal data class TripResponse(

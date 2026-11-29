@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavEntry
@@ -32,6 +33,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import pe.trako.traktoroute.AppContainer
 import pe.trako.traktoroute.R
+import pe.trako.traktoroute.features.auth.presentation.AuthScreen
 import pe.trako.traktoroute.features.drivers.presentation.view.DriversScreen
 import pe.trako.traktoroute.features.drivers.presentation.viewmodels.DriversViewModel
 import pe.trako.traktoroute.features.profiles.presentation.view.ProfilesScreen
@@ -59,6 +61,20 @@ private const val TRIP_DETAIL_PREFIX = "trip/"
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun TraktoApp(container: AppContainer, backendAllowed: Boolean, requestBackendAccess: () -> Unit) {
+    val session by container.sessionStore.session.collectAsStateWithLifecycle()
+
+    if (session == null) {
+        Scaffold(
+            topBar = { TopAppBar(title = { Text("Trakto Route · Transportista") }) }
+        ) { padding ->
+            Column(Modifier.fillMaxSize().padding(padding).imePadding()) {
+                if (!backendAllowed) LocalNetworkNotice(requestBackendAccess)
+                AuthScreen(iamApi = container.iamApi, sessionStore = container.sessionStore)
+            }
+        }
+        return
+    }
+
     var backStack by rememberSaveable { mutableStateOf(listOf(Tab.TRIPS.name)) }
     val canGoBack = backStack.size > 1
     val navigateBack: () -> Unit = {
@@ -77,6 +93,11 @@ internal fun TraktoApp(container: AppContainer, backendAllowed: Boolean, request
                         IconButton(onClick = navigateBack) {
                             Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Volver")
                         }
+                    }
+                },
+                actions = {
+                    TextButton(onClick = { container.sessionStore.clearSession() }) {
+                        Text("Salir")
                     }
                 }
             )
@@ -112,12 +133,14 @@ internal fun TraktoApp(container: AppContainer, backendAllowed: Boolean, request
                         when (route) {
                             Tab.TRIPS.name -> TripsScreen(
                                 model = viewModel { TripsViewModel(container.trips) },
+                                operationsApi = container.operationsApi,
                                 backendAllowed = backendAllowed,
                                 newTrip = { push(NEW_TRIP) },
                                 openTrip = { push(TRIP_DETAIL_PREFIX + it) }
                             )
                             Tab.DRIVERS.name -> DriversScreen(
                                 model = viewModel { DriversViewModel(container.drivers, container.profiles) },
+                                iamApi = container.iamApi,
                                 backendAllowed = backendAllowed
                             )
                             Tab.VEHICLES.name -> VehiclesScreen(
@@ -126,12 +149,16 @@ internal fun TraktoApp(container: AppContainer, backendAllowed: Boolean, request
                             )
                             Tab.PROFILES.name -> ProfilesScreen(
                                 model = viewModel { ProfilesViewModel(container.profiles) },
+                                iamApi = container.iamApi,
+                                sessionStore = container.sessionStore,
                                 backendAllowed = backendAllowed
                             )
                             NEW_TRIP -> NewTripScreen(
                                 model = viewModel {
                                     NewTripViewModel(container.trips, container.drivers, container.vehicles, container.profiles)
                                 },
+                                iamApi = container.iamApi,
+                                operationsApi = container.operationsApi,
                                 backendAllowed = backendAllowed,
                                 manageDrivers = { push(Tab.DRIVERS.name) },
                                 manageVehicles = { push(Tab.VEHICLES.name) },
@@ -147,6 +174,7 @@ internal fun TraktoApp(container: AppContainer, backendAllowed: Boolean, request
                                         )
                                     },
                                     trackingModel = viewModel { TrackingViewModel(id, container.tracking, container.gpsTracker) },
+                                    operationsApi = container.operationsApi,
                                     backendAllowed = backendAllowed
                                 )
                             }

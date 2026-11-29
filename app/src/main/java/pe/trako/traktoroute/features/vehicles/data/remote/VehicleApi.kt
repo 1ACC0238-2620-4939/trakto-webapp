@@ -2,7 +2,9 @@ package pe.trako.traktoroute.features.vehicles.data.remote
 
 import pe.trako.traktoroute.features.vehicles.data.local.VehicleEntity
 import pe.trako.traktoroute.shared.data.remote.requiredField
+import retrofit2.Response
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.POST
@@ -24,6 +26,9 @@ internal interface VehicleApi {
 
     @PATCH("api/v1/vehicles/{id}/{operation}")
     suspend fun changeStatus(@Path("id") id: String, @Path("operation") operation: String): VehicleResponse
+
+    @DELETE("api/v1/vehicles/{id}")
+    suspend fun delete(@Path("id") id: String): Response<Unit>
 }
 
 internal data class CreateVehicleRequest(val plateNumber: String, val capacity: BigDecimal)

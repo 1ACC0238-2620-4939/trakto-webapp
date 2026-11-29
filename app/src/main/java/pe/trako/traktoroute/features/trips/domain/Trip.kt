@@ -56,7 +56,9 @@ internal data class TripDraft(
     val vehicleId: String,
     val origin: Waypoint,
     val destination: Waypoint,
-    val scheduledAt: Instant
+    val scheduledAt: Instant,
+    val clientOrganizationId: String? = null,
+    val clientOrganizationName: String? = null
 ) {
     init {
         require(driverId.isNotBlank()) { "Selecciona un conductor activo." }

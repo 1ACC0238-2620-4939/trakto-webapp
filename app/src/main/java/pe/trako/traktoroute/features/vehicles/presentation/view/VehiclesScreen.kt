@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -41,6 +42,7 @@ internal fun VehiclesScreen(model: VehiclesViewModel, backendAllowed: Boolean) {
     val state by model.requestState.collectAsStateWithLifecycle()
     var editor by rememberSaveable { mutableStateOf<VehicleEditor?>(null) }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
     val editable = backendAllowed && !state.busy
 
     LaunchedEffect(backendAllowed) { if (backendAllowed) model.refresh() }
@@ -72,9 +74,26 @@ internal fun VehiclesScreen(model: VehiclesViewModel, backendAllowed: Boolean) {
                 editable = editable,
                 editPlate = { openEditor(VehicleEditor.PLATE, vehicle) },
                 editCapacity = { openEditor(VehicleEditor.CAPACITY, vehicle) },
-                toggle = { model.toggleActive(vehicle) }
+                toggle = { model.toggleActive(vehicle) },
+                delete = { pendingDeleteId = vehicle.id }
             )
         }
+    }
+
+    pendingDeleteId?.let { idToDelete ->
+        val vehicleToDelete = vehicles.find { it.id == idToDelete }
+        AlertDialog(
+            onDismissRequest = { pendingDeleteId = null },
+            title = { Text("Eliminar camión") },
+            text = { Text("Se eliminará ${vehicleToDelete?.displayPlate ?: "este camión"} si no tiene viajes asociados.") },
+            confirmButton = {
+                TextButton(enabled = editable, onClick = {
+                    pendingDeleteId = null
+                    model.delete(idToDelete)
+                }) { Text("Eliminar") }
+            },
+            dismissButton = { TextButton(onClick = { pendingDeleteId = null }) { Text("Cancelar") } }
+        )
     }
 
     editor?.let { mode ->
@@ -138,11 +157,12 @@ private fun VehicleCard(
     editable: Boolean,
     editPlate: () -> Unit,
     editCapacity: () -> Unit,
-    toggle: () -> Unit
+    toggle: () -> Unit,
+    delete: () -> Unit
 ) {
     Panel {
         SectionTitle(vehicle.displayPlate)
-        SecondaryText("Capacidad ${vehicle.capacity.toPlainString()}")
+        SecondaryText("Capacidad ${vehicle.capacity.toPlainString()} kg")
         when (vehicle.status) {
             VehicleStatus.ACTIVE -> StatusBadge("Activo", BadgeTone.POSITIVE)
             VehicleStatus.INACTIVE -> StatusBadge("Inactivo")
@@ -153,10 +173,13 @@ private fun VehicleCard(
             TextButton(onClick = editPlate, enabled = editable) { Text("Editar placa") }
             TextButton(onClick = editCapacity, enabled = editable) { Text("Editar capacidad") }
         }
-        if (vehicle.status != VehicleStatus.UNKNOWN) {
-            OutlinedButton(onClick = toggle, enabled = editable) {
-                Text(if (vehicle.status == VehicleStatus.ACTIVE) "Desactivar" else "Activar")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (vehicle.status != VehicleStatus.UNKNOWN) {
+                OutlinedButton(onClick = toggle, enabled = editable) {
+                    Text(if (vehicle.status == VehicleStatus.ACTIVE) "Desactivar" else "Activar")
+                }
             }
+            TextButton(onClick = delete, enabled = editable) { Text("Eliminar") }
         }
     }
 }
