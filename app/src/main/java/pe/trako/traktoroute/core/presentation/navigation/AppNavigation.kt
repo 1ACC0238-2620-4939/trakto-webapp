@@ -11,6 +11,7 @@ import androidx.navigation3.ui.NavDisplay
 import pe.trako.traktoroute.fleet.presentation.navigation.DriverList
 import pe.trako.traktoroute.fleet.presentation.navigation.VehicleList
 import pe.trako.traktoroute.fleet.presentation.navigation.fleetEntries
+import pe.trako.traktoroute.tracking.presentation.navigation.trackingEntries
 import pe.trako.traktoroute.trip.presentation.navigation.TripList
 import pe.trako.traktoroute.trip.presentation.navigation.tripEntries
 
@@ -38,6 +39,7 @@ fun AppNavigation() {
             }
             fleetEntries(onNavigate = onNavigate, onBack = onBack)
             tripEntries(onNavigate = onNavigate, onBack = onBack)
+            trackingEntries(onBack = onBack)
         }
     )
 }

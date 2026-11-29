@@ -2,6 +2,7 @@ package pe.trako.traktoroute.trip.presentation.navigation
 
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import pe.trako.traktoroute.tracking.presentation.navigation.TrackingDetail
 import pe.trako.traktoroute.trip.presentation.views.TripDetailView
 import pe.trako.traktoroute.trip.presentation.views.TripFormView
 import pe.trako.traktoroute.trip.presentation.views.TripListView
@@ -26,7 +27,7 @@ fun EntryProviderScope<NavKey>.tripEntries(
             onBack = onBack,
             // Cuando exista la entry de tracking:
             // onTrackingClick = { tripId -> onNavigate(TrackingDetail(tripId)) }
-            onTrackingClick = null
+            onTrackingClick = { tripId -> onNavigate(TrackingDetail(tripId)) }
         )
     }
 }
