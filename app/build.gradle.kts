@@ -6,6 +6,8 @@ plugins {
 
     id("com.google.devtools.ksp")
     id("com.google.dagger.hilt.android")
+
+    id("androidx.room3") version "3.0.3" apply false
 }
 
 android {
@@ -84,7 +86,9 @@ dependencies {
     // Convertir JSON a data classes
     implementation(libs.kotlinx.serialization.json)
 
-
+    // Room
+    implementation("androidx.room3:room3-runtime:3.0.3")
+    ksp("androidx.room3:room3-compiler:3.0.3")
 
 
 }
