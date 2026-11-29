@@ -87,10 +87,12 @@ internal fun TripsScreen(
                     Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                         SecondaryText("Programados: ${m.scheduled}")
                         SecondaryText("Cumplimiento: ${m.completionRatePercent.toInt()}%")
-                        SecondaryText("Incidencias abiertas: ${m.openIncidents}")
                     }
-                    m.totalDistanceKm?.let { km ->
-                        SecondaryText("Distancia acumulada: ${km.toPlainString()} km")
+                    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                        SecondaryText("Incidencias abiertas: ${m.openIncidents}")
+                        m.totalDistanceKm?.let { km ->
+                            SecondaryText("Distancia: ${km.toPlainString()} km")
+                        }
                     }
                 }
             }
