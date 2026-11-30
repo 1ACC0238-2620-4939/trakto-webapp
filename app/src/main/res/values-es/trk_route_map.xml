@@ -1,0 +1,10 @@
+<resources>
+    <string name="trk_map_progress">Mapa de ruta · Avance %1$d%%</string>
+    <string name="trk_map_legend">Verde: origen · Rojo: destino · Ámbar: última posición reportada</string>
+    <string name="trk_map_no_route">Geometría vial no disponible. Solo se muestran las posiciones conocidas.</string>
+    <string name="trk_map_loading">Cargando mapa…</string>
+    <string name="trk_map_error">No se pudo cargar el mapa.</string>
+    <string name="trk_map_retry">Reintentar mapa</string>
+    <string name="trk_map_fit">Encuadrar ruta</string>
+    <string name="trk_map_connection_note">Si la cartografía no está disponible, comprueba la conexión. La disponibilidad depende del proveedor.</string>
+</resources>

@@ -272,8 +272,7 @@ internal fun TripDetailScreen(
             confirmButton = {
                 TextButton(enabled = canChange, onClick = {
                     confirmation = null
-                    model.changeStatus(action)
-                    trip?.id?.let { refreshExtras(it) }
+                    model.changeStatus(action) { trip?.id?.let { refreshExtras(it) } }
                 }) { Text("Confirmar") }
             },
             dismissButton = { TextButton(onClick = { confirmation = null }) { Text("Volver") } }

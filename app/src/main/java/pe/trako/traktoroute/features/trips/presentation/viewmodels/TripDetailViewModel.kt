@@ -57,10 +57,11 @@ internal class TripDetailViewModel(
         loadAssignment()
     }
 
-    fun changeStatus(action: TripAction) = request {
+    fun changeStatus(action: TripAction, onSuccess: () -> Unit = {}) = request {
         require(mutableVerified.value) { "Actualiza el viaje antes de cambiar su estado." }
         trips.changeStatus(tripId, action)
         if (action == TripAction.COMPLETE || action == TripAction.CANCEL) gps.stop(tripId)
+        onSuccess()
     }
 
     private fun loadAssignment() {
