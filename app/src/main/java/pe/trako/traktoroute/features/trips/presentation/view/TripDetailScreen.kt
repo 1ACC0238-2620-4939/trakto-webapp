@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
+import pe.trako.traktoroute.shared.presentation.i18n.LocalizedText as Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,6 +30,7 @@ import pe.trako.traktoroute.features.tracking.presentation.viewmodels.TrackingVi
 import pe.trako.traktoroute.features.trips.domain.Trip
 import pe.trako.traktoroute.features.trips.domain.TripAction
 import pe.trako.traktoroute.features.trips.domain.TripStatus
+import pe.trako.traktoroute.features.trips.domain.actualTripMinutes
 import pe.trako.traktoroute.features.trips.presentation.viewmodels.TripDetailViewModel
 import pe.trako.traktoroute.shared.data.remote.backendCall
 import pe.trako.traktoroute.shared.presentation.view.components.BadgeTone
@@ -97,6 +98,19 @@ internal fun TripDetailScreen(
             if (!state.busy) EmptyState("Viaje no disponible", "Actualiza el detalle para consultar el servidor.")
         } else {
             TripSummary(trip, progress?.clientOrganizationName)
+            Panel {
+                SectionTitle("Desempeño de la operación")
+                if (!verified) SecondaryText("Actualiza el detalle para verificar el estado de la operación.")
+                else if (trip.status != TripStatus.COMPLETED) SecondaryText("La operación todavía no puede evaluarse como finalizada.")
+                else {
+                    trip.startedAt?.let { SecondaryText("Inicio: ${displayTime(it)}") }
+                    trip.completedAt?.let { SecondaryText("Fin: ${displayTime(it)}") }
+                    SecondaryText(actualTripMinutes(trip)?.let { "Duración real transcurrida: $it min" } ?: "Duración real no disponible.")
+                    trip.durationMinutes?.let { SecondaryText("Duración planificada: $it min") }
+                    trip.distanceKm?.let { SecondaryText("Distancia planificada: ${it.toPlainString()} km") }
+                    progress?.let { SecondaryText("Paradas: ${it.stopsCount} · Incidencias: ${it.incidentsCount}") }
+                }
+            }
 
             Panel {
                 val orig = MapLatLng(trip.origin.coordinates.latitude, trip.origin.coordinates.longitude)
@@ -111,7 +125,7 @@ internal fun TripDetailScreen(
                     lastGps = lastGps,
                     progressPercent = progress?.progressPercentage ?: when (trip.status) {
                         TripStatus.COMPLETED -> 100
-                        TripStatus.IN_PROGRESS -> 50
+                        TripStatus.IN_PROGRESS -> null
                         else -> 0
                     }
                 )

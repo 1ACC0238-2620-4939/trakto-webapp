@@ -26,7 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import pe.trako.traktoroute.shared.presentation.i18n.LocalizedText as Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -237,6 +237,4 @@ internal fun EditorDialog(
     )
 }
 
-private val dateFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy · HH:mm")
-
-internal fun displayTime(time: Instant): String = dateFormat.withZone(ZoneId.systemDefault()).format(time)
+internal fun displayTime(time: Instant): String = pe.trako.traktoroute.shared.presentation.i18n.UiLanguage.date(time)

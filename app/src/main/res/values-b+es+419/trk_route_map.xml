@@ -7,4 +7,5 @@
     <string name="trk_map_retry">Reintentar mapa</string>
     <string name="trk_map_fit">Encuadrar ruta</string>
     <string name="trk_map_connection_note">Si la cartografía no está disponible, comprueba la conexión. La disponibilidad depende del proveedor.</string>
+    <string name="trk_map_progress_unknown">Mapa de ruta · Avance no disponible</string>
 </resources>

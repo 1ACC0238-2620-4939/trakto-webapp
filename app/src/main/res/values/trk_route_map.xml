@@ -7,4 +7,5 @@
     <string name="trk_map_retry">Retry map</string>
     <string name="trk_map_fit">Fit route</string>
     <string name="trk_map_connection_note">If the basemap is unavailable, check connectivity. Map data availability depends on the provider.</string>
+    <string name="trk_map_progress_unknown">Route map · Progress unavailable</string>
 </resources>

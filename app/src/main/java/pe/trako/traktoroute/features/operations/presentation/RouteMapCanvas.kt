@@ -105,13 +105,13 @@ internal fun RouteMapCanvas(
     destination: MapLatLng,
     encodedPolyline: String?,
     lastGps: MapLatLng?,
-    progressPercent: Int
+    progressPercent: Int?
 ) {
     val points = remember(encodedPolyline) { RouteGeometry.route(encodedPolyline) }
     val uriHandler = LocalUriHandler.current
     var retry by remember { mutableIntStateOf(0) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.trk_map_progress, progressPercent.coerceIn(0, 100)), style = MaterialTheme.typography.titleMedium)
+        Text(if (progressPercent == null) stringResource(R.string.trk_map_progress_unknown) else stringResource(R.string.trk_map_progress, progressPercent.coerceIn(0, 100)), style = MaterialTheme.typography.titleMedium)
         key(retry) {
             InteractiveRouteMap(origin, destination, points, lastGps) { retry++ }
         }

@@ -6,7 +6,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
+import pe.trako.traktoroute.shared.presentation.i18n.LocalizedText as Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,7 +37,7 @@ import pe.trako.traktoroute.shared.presentation.view.components.StatusBadge
 private enum class VehicleEditor { CREATE, PLATE, CAPACITY }
 
 @Composable
-internal fun VehiclesScreen(model: VehiclesViewModel, backendAllowed: Boolean) {
+internal fun VehiclesScreen(model: VehiclesViewModel, backendAllowed: Boolean, openHistory: (String, String) -> Unit) {
     val vehicles by model.vehicles.collectAsStateWithLifecycle(initialValue = emptyList())
     val state by model.requestState.collectAsStateWithLifecycle()
     var editor by rememberSaveable { mutableStateOf<VehicleEditor?>(null) }
@@ -75,7 +75,8 @@ internal fun VehiclesScreen(model: VehiclesViewModel, backendAllowed: Boolean) {
                 editPlate = { openEditor(VehicleEditor.PLATE, vehicle) },
                 editCapacity = { openEditor(VehicleEditor.CAPACITY, vehicle) },
                 toggle = { model.toggleActive(vehicle) },
-                delete = { pendingDeleteId = vehicle.id }
+                delete = { pendingDeleteId = vehicle.id },
+                openHistory = { openHistory(vehicle.id, vehicle.displayPlate) }
             )
         }
     }
@@ -158,7 +159,8 @@ private fun VehicleCard(
     editPlate: () -> Unit,
     editCapacity: () -> Unit,
     toggle: () -> Unit,
-    delete: () -> Unit
+    delete: () -> Unit,
+    openHistory: () -> Unit
 ) {
     Panel {
         SectionTitle(vehicle.displayPlate)
@@ -169,6 +171,7 @@ private fun VehicleCard(
             VehicleStatus.MAINTENANCE -> StatusBadge("Mantenimiento", BadgeTone.WARNING)
             VehicleStatus.UNKNOWN -> StatusBadge("Estado desconocido", BadgeTone.WARNING)
         }
+        OutlinedButton(onClick = openHistory, enabled = editable) { Text("Historial y viajes") }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(onClick = editPlate, enabled = editable) { Text("Editar placa") }
             TextButton(onClick = editCapacity, enabled = editable) { Text("Editar capacidad") }

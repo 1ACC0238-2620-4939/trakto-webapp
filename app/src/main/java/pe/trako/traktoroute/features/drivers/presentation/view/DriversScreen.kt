@@ -3,7 +3,7 @@ package pe.trako.traktoroute.features.drivers.presentation.view
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
+import pe.trako.traktoroute.shared.presentation.i18n.LocalizedText as Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,7 +44,8 @@ private const val NEW_DRIVER_PROFILE = "new-driver"
 internal fun DriversScreen(
     model: DriversViewModel,
     iamApi: IamApi,
-    backendAllowed: Boolean
+    backendAllowed: Boolean,
+    openHistory: (String, String) -> Unit
 ) {
     val scope = rememberCoroutineScope()
     val directory by model.directory.collectAsStateWithLifecycle()
@@ -93,7 +94,8 @@ internal fun DriversScreen(
                     model.clearFeedback()
                     editor = driver.id
                 },
-                toggle = { model.toggleActive(driver) }
+                toggle = { model.toggleActive(driver) },
+                openHistory = { openHistory(driver.id, directory.profiles[driver.profileId]?.fullName ?: driver.licenseNumber) }
             )
         }
     }
@@ -197,7 +199,8 @@ private fun DriverCard(
     name: String?,
     editable: Boolean,
     editLicense: () -> Unit,
-    toggle: () -> Unit
+    toggle: () -> Unit,
+    openHistory: () -> Unit
 ) {
     Panel {
         SectionTitle(name ?: driver.licenseNumber)
@@ -208,6 +211,7 @@ private fun DriverCard(
             DriverStatus.UNKNOWN -> StatusBadge("Estado desconocido", BadgeTone.WARNING)
         }
         TextButton(onClick = editLicense, enabled = editable) { Text("Editar licencia") }
+        OutlinedButton(onClick = openHistory, enabled = editable) { Text("Historial y viajes") }
         if (driver.status != DriverStatus.UNKNOWN) {
             OutlinedButton(onClick = toggle, enabled = editable) {
                 Text(if (driver.status == DriverStatus.ACTIVE) "Desactivar" else "Activar")

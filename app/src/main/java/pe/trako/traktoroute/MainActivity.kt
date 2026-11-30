@@ -1,6 +1,9 @@
 package pe.trako.traktoroute
 
 import android.content.pm.PackageManager
+import android.content.Context
+import android.content.res.Configuration
+import pe.trako.traktoroute.shared.presentation.i18n.UiLanguage
 import android.net.InetAddresses
 import android.os.Build
 import android.os.Bundle
@@ -20,6 +23,14 @@ import pe.trako.traktoroute.shared.presentation.view.theme.TraktoTheme
 import java.net.URI
 
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        val prefs = newBase.getSharedPreferences(UiLanguage.PREFS, Context.MODE_PRIVATE)
+        UiLanguage.language = if (prefs.getString(UiLanguage.KEY, "en_US") == "es_419") "es_419" else "en_US"
+        val config = Configuration(newBase.resources.configuration)
+        config.setLocale(UiLanguage.locale)
+        super.attachBaseContext(newBase.createConfigurationContext(config))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -42,7 +53,11 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(Unit) {
                     if (!backendAllowed && !permissionRequested) requestAccess()
                 }
-                TraktoApp(container, backendAllowed, requestAccess)
+                TraktoApp(container, backendAllowed, requestAccess, onLanguageChange = {
+                    getSharedPreferences(UiLanguage.PREFS, MODE_PRIVATE).edit()
+                        .putString(UiLanguage.KEY, if (UiLanguage.english) "es_419" else "en_US").apply()
+                    recreate()
+                })
             }
         }
     }

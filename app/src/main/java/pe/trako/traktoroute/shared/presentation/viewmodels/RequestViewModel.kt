@@ -62,7 +62,7 @@ internal suspend fun refreshTogether(vararg sources: suspend () -> Unit): List<B
 }
 
 private fun BackendFailure.displayMessage(): String = when (this) {
-    is BackendFailure.Unreachable -> "Sin conexión con el backend. Comprueba que esté escuchando en el puerto 8080."
+    is BackendFailure.Unreachable -> "Sin conexión con el backend. Verifica la red o la URL configurada."
     is BackendFailure.InvalidResponse -> "El backend devolvió datos incompletos o inesperados."
     is BackendFailure.Http -> detail ?: "El backend devolvió un error HTTP $statusCode."
 }

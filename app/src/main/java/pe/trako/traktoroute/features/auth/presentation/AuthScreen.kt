@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
+import pe.trako.traktoroute.shared.presentation.i18n.LocalizedText as Text
+import androidx.compose.material3.Text as RawText
+import pe.trako.traktoroute.shared.presentation.i18n.UiLanguage
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.AlertDialog
@@ -51,16 +53,16 @@ internal fun AuthScreen(
 
     var isRegister by rememberSaveable { mutableStateOf(false) }
     var email by rememberSaveable { mutableStateOf("") }
-    var password by rememberSaveable { mutableStateOf("") }
-    var confirmation by rememberSaveable { mutableStateOf("") }
+    var password by androidx.compose.runtime.remember { mutableStateOf("") }
+    var confirmation by androidx.compose.runtime.remember { mutableStateOf("") }
     var terms by androidx.compose.runtime.remember { mutableStateOf<TermsDto?>(null) }
-    var showTerms by rememberSaveable { mutableStateOf(false) }
-    var accepted by rememberSaveable { mutableStateOf(false) }
+    var showTerms by androidx.compose.runtime.remember { mutableStateOf(false) }
+    var accepted by androidx.compose.runtime.remember { mutableStateOf(false) }
     var fullName by rememberSaveable { mutableStateOf("") }
     var organizationName by rememberSaveable { mutableStateOf("") }
     var serverUrl by rememberSaveable { mutableStateOf(currentUrl) }
     var showServerConfig by rememberSaveable { mutableStateOf(false) }
-    var busy by rememberSaveable { mutableStateOf(false) }
+    var busy by androidx.compose.runtime.remember { mutableStateOf(false) }
     var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
 
     val isLocalTarget = currentUrl.contains("10.0.2.2") || currentUrl.contains("127.0.0.1") || currentUrl.contains("localhost")
@@ -114,7 +116,7 @@ internal fun AuthScreen(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false)) { confirmation = it }
                 TextButton(enabled = !busy, onClick = {
                     scope.launch {
-                        try { terms = iamApi.currentTerms(); accepted = false; showTerms = true }
+                        try { terms = iamApi.currentTerms(UiLanguage.language); accepted = false; showTerms = true }
                         catch (e: Exception) { errorMessage = "No se pudieron cargar los términos." }
                     }
                 }) { Text("Leer términos y condiciones") }
@@ -126,7 +128,7 @@ internal fun AuthScreen(
             if (showTerms && terms != null) {
                 AlertDialog(onDismissRequest = { showTerms = false },
                     title = { Text("Términos · ${terms?.version}") },
-                    text = { androidx.compose.foundation.layout.Column(modifier = Modifier.verticalScroll(rememberScrollState())) { Text(terms?.text.orEmpty()) } },
+                    text = { androidx.compose.foundation.layout.Column(modifier = Modifier.verticalScroll(rememberScrollState())) { RawText(terms?.text.orEmpty()) } },
                     confirmButton = { TextButton(onClick = { showTerms = false }) { Text("Cerrar") } })
             }
 
@@ -210,13 +212,15 @@ internal fun AuthScreen(
             }
             SecondaryText("Actual: $currentUrl")
             if (showServerConfig) {
-                Field("URL del backend (http://10.0.2.2:8080/ o https://...)", serverUrl, enabled = !busy) {
+                Field("URL del backend", serverUrl, enabled = !busy) {
                     serverUrl = it
                 }
                 OutlinedButton(
                     onClick = {
-                        sessionStore.updateBaseUrl(serverUrl)
-                        showServerConfig = false
+                        try {
+                            sessionStore.updateBaseUrl(serverUrl)
+                            showServerConfig = false
+                        } catch (_: Exception) { errorMessage = "URL del servidor no válida." }
                     },
                     enabled = !busy && serverUrl.startsWith("http")
                 ) {

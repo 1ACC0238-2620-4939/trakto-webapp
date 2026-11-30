@@ -20,6 +20,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collect
+import pe.trako.traktoroute.SessionResources
 import pe.trako.traktoroute.MainActivity
 import pe.trako.traktoroute.TraktoApplication
 import pe.trako.traktoroute.features.tracking.domain.GpsPhase
@@ -53,8 +55,16 @@ class LocationTrackingService : Service() {
         tripInService = tripId
 
         try {
+            val owner = container.sessionStore.session.value
+            val sessionResources = owner?.let { container.resourcesFor(it) }
+            if (sessionResources == null ||
+                container.sessionStore.session.value !== owner ||
+                container.gpsTracker.session.value.tripId != tripId) {
+                stopSelf()
+                return START_NOT_STICKY
+            }
             ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(tripId), ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
-            startUpdates(tripId, trackingId)
+            startUpdates(tripId, trackingId, sessionResources)
         } catch (_: RuntimeException) {
             container.gpsTracker.report(GpsSession(tripId, GpsPhase.UNAVAILABLE))
             stopSelf()
@@ -62,7 +72,7 @@ class LocationTrackingService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun startUpdates(tripId: String, trackingId: String) {
+    private fun startUpdates(tripId: String, trackingId: String, resources: SessionResources) {
         if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
             throw SecurityException("Precise location permission is required")
         }
@@ -74,24 +84,49 @@ class LocationTrackingService : Service() {
         container.gpsTracker.report(GpsSession(tripId, GpsPhase.SEARCHING))
 
         scope.launch {
+            container.sessionStore.session.collect { current ->
+                if (current !== resources.owner) {
+                    stopSelf()
+                    scope.cancel()
+                }
+            }
+        }
+
+        scope.launch {
             var lastSentAt: Instant? = null
             for (location in locations) {
+                if (container.sessionStore.session.value !== resources.owner) {
+                    stopSelf()
+                    break
+                }
                 val recordedAt = Instant.ofEpochMilli(location.time)
                 if (lastSentAt != null && !recordedAt.isAfter(lastSentAt)) continue
 
                 try {
-                    val tracking = container.tracking.findByTrip(tripId)
+                    val tracking = resources.tracking.findByTrip(tripId)
                     if (tracking == null || tracking.id != trackingId || tracking.status != TrackingStatus.ACTIVE) {
                         container.gpsTracker.report(GpsSession(tripId, GpsPhase.FINISHED))
                         stopSelf()
                         break
                     }
                     if (tracking.lastRecordedAt?.let { !recordedAt.isAfter(it) } == true) continue
+                    if (container.sessionStore.session.value !== resources.owner) {
+                        stopSelf()
+                        break
+                    }
                     val coordinates = Coordinates(location.latitude, location.longitude)
-                    container.tracking.sendPosition(trackingId, coordinates, recordedAt)
+                    resources.tracking.sendPosition(trackingId, coordinates, recordedAt)
+                    if (container.sessionStore.session.value !== resources.owner) {
+                        stopSelf()
+                        break
+                    }
                     lastSentAt = recordedAt
                     container.gpsTracker.report(GpsSession(tripId, GpsPhase.SHARING, recordedAt))
                 } catch (_: BackendFailure) {
+                    if (container.sessionStore.session.value !== resources.owner) {
+                        stopSelf()
+                        break
+                    }
                     container.gpsTracker.report(GpsSession(tripId, GpsPhase.RETRYING, lastSentAt))
                 }
             }
