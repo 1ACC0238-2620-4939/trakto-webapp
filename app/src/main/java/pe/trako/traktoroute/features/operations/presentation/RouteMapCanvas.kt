@@ -85,7 +85,7 @@ internal fun RouteMapCanvas(
 ) {
     val routePoints = remember(encodedPolyline, origin, destination) {
         val decoded = PolylineDecoder.decode(encodedPolyline)
-        if (decoded.size >= 2) decoded else listOf(origin, destination)
+        if (decoded.size >= 2) decoded else emptyList()
     }
 
     val allPoints = remember(routePoints, origin, destination, lastGps) {
@@ -98,7 +98,7 @@ internal fun RouteMapCanvas(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionTitle("Mapa de ruta · Avance $progressPercent%")
+        SectionTitle("Esquema de ubicación · Avance $progressPercent%")
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -169,6 +169,6 @@ internal fun RouteMapCanvas(
                 Text("● Último GPS", color = Color(0xFFD97706), style = MaterialTheme.typography.labelSmall)
             }
         }
-        SecondaryText("Ruta calculada con datos OpenStreetMap (OSRM/ORS) · ${routePoints.size} puntos")
+        SecondaryText(if (routePoints.isEmpty()) "Ruta vial no disponible. Se muestran las ubicaciones sin cartografía." else "Esquema de la ruta recibida · ${routePoints.size} puntos. Sin cartografía de fondo.")
     }
 }

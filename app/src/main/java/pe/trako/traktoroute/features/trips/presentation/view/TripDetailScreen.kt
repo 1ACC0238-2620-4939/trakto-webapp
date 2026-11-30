@@ -85,7 +85,7 @@ internal fun TripDetailScreen(
         }
     }
 
-    Page("Detalle del viaje", "Mapa vial, seguimiento GPS, incidencias y cronología del viaje.") {
+    Page("Detalle del viaje", "Ubicación, seguimiento GPS, incidencias y cronología del viaje.") {
         OutlinedButton(onClick = {
             model.refresh()
             trip?.id?.let { refreshExtras(it) }
