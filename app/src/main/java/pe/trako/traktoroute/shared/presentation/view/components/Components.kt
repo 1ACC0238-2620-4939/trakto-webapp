@@ -133,7 +133,8 @@ internal fun Field(
         enabled = enabled,
         label = { Text(label) },
         singleLine = true,
-        keyboardOptions = keyboardOptions
+        keyboardOptions = keyboardOptions,
+        visualTransformation = if (keyboardOptions.keyboardType == androidx.compose.ui.text.input.KeyboardType.Password) androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None
     )
 }
 

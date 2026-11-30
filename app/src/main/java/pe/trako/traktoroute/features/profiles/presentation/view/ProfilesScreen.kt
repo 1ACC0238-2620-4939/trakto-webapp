@@ -3,6 +3,8 @@ package pe.trako.traktoroute.features.profiles.presentation.view
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,6 +47,7 @@ internal fun ProfilesScreen(
     var maternalSurname by rememberSaveable { mutableStateOf("") }
     var savingProfile by rememberSaveable { mutableStateOf(false) }
     var profileFeedback by rememberSaveable { mutableStateOf<String?>(null) }
+    var termsText by rememberSaveable { mutableStateOf<String?>(null) }
 
     LaunchedEffect(backendAllowed) {
         if (backendAllowed) {
@@ -63,6 +66,22 @@ internal fun ProfilesScreen(
                 SectionTitle("Mi perfil (US03 / US04)")
                 session?.let { s ->
                     SecondaryText("${s.email} · ${s.organizationName} (${s.role})")
+                }
+                OutlinedButton(enabled = backendAllowed, onClick = {
+                    scope.launch {
+                        try {
+                            val response = iamApi.acceptedTerms()
+                            termsText = when {
+                                response.code() == 204 -> "No existe una aceptación registrada."
+                                response.isSuccessful -> response.body()?.let { "Versión ${it.version} · ${it.acceptedAt}\n\n${it.text}" } ?: "Sin datos."
+                                else -> "No se pudieron consultar los términos."
+                            }
+                        } catch (e: Exception) { termsText = "No se pudieron consultar los términos." }
+                    }
+                }) { Text("Consultar términos aceptados") }
+                termsText?.let { text ->
+                    AlertDialog(onDismissRequest = { termsText = null }, title = { Text("Términos aceptados") },
+                        text = { Text(text) }, confirmButton = { TextButton(onClick = { termsText = null }) { Text("Cerrar") } })
                 }
                 Field("Nombres", givenNames, enabled = backendAllowed && !savingProfile) { givenNames = it }
                 Field("Apellido paterno", paternalSurname, enabled = backendAllowed && !savingProfile) { paternalSurname = it }

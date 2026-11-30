@@ -1,12 +1,16 @@
 package pe.trako.traktoroute.features.auth.presentation
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +30,7 @@ import pe.trako.traktoroute.features.auth.data.IamApi
 import pe.trako.traktoroute.features.auth.data.SessionStore
 import pe.trako.traktoroute.features.auth.data.SignInRequest
 import pe.trako.traktoroute.features.auth.data.SignUpRequest
+import pe.trako.traktoroute.features.auth.data.TermsDto
 import pe.trako.traktoroute.shared.data.remote.backendCall
 import pe.trako.traktoroute.shared.presentation.view.components.BadgeTone
 import pe.trako.traktoroute.shared.presentation.view.components.ButtonPrimaryComponent
@@ -47,8 +52,12 @@ internal fun AuthScreen(
     var isRegister by rememberSaveable { mutableStateOf(false) }
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
+    var confirmation by rememberSaveable { mutableStateOf("") }
+    var terms by androidx.compose.runtime.remember { mutableStateOf<TermsDto?>(null) }
+    var showTerms by rememberSaveable { mutableStateOf(false) }
+    var accepted by rememberSaveable { mutableStateOf(false) }
     var fullName by rememberSaveable { mutableStateOf("") }
-    var organizationName by rememberSaveable { mutableStateOf("Trakto Transportes SAC") }
+    var organizationName by rememberSaveable { mutableStateOf("") }
     var serverUrl by rememberSaveable { mutableStateOf(currentUrl) }
     var showServerConfig by rememberSaveable { mutableStateOf(false) }
     var busy by rememberSaveable { mutableStateOf(false) }
@@ -100,6 +109,26 @@ internal fun AuthScreen(
                 enabled = !busy,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false)
             ) { password = it }
+            if (isRegister) {
+                Field("Confirmar contraseña", confirmation, enabled = !busy,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false)) { confirmation = it }
+                TextButton(enabled = !busy, onClick = {
+                    scope.launch {
+                        try { terms = iamApi.currentTerms(); accepted = false; showTerms = true }
+                        catch (e: Exception) { errorMessage = "No se pudieron cargar los términos." }
+                    }
+                }) { Text("Leer términos y condiciones") }
+                Row {
+                    Checkbox(checked = accepted, enabled = terms != null && !busy, onCheckedChange = { accepted = it })
+                    Text("Acepto los términos y condiciones")
+                }
+            }
+            if (showTerms && terms != null) {
+                AlertDialog(onDismissRequest = { showTerms = false },
+                    title = { Text("Términos · ${terms?.version}") },
+                    text = { androidx.compose.foundation.layout.Column(modifier = Modifier.verticalScroll(rememberScrollState())) { Text(terms?.text.orEmpty()) } },
+                    confirmButton = { TextButton(onClick = { showTerms = false }) { Text("Cerrar") } })
+            }
 
             errorMessage?.let { msg ->
                 StatusBadge(msg, BadgeTone.ERROR)
@@ -107,7 +136,7 @@ internal fun AuthScreen(
 
             ButtonPrimaryComponent(
                 text = if (busy) "Conectando..." else if (isRegister) "Registrarme" else "Ingresar",
-                enabled = !busy && email.isNotBlank() && password.length >= 6 && (!isRegister || fullName.isNotBlank())
+                enabled = !busy && email.isNotBlank() && password.length >= 8 && (!isRegister || (fullName.isNotBlank() && organizationName.isNotBlank() && password == confirmation && accepted && terms != null))
             ) {
                 scope.launch {
                     busy = true
@@ -121,7 +150,10 @@ internal fun AuthScreen(
                                         password = password,
                                         fullName = fullName.trim(),
                                         role = "OPERATOR",
-                                        organizationName = organizationName.trim().ifBlank { null }
+                                        organizationName = organizationName.trim().ifBlank { null },
+                                        acceptTerms = accepted,
+                                        termsVersion = terms?.version,
+                                        termsLanguage = terms?.language
                                     )
                                 )
                             } else {

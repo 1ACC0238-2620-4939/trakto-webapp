@@ -12,6 +12,12 @@ internal interface IamApi {
     @POST("api/v1/iam/sign-up")
     suspend fun signUp(@Body body: SignUpRequest): AuthTokenResponse
 
+    @GET("api/v1/iam/terms/current?language=es_419")
+    suspend fun currentTerms(): TermsDto
+
+    @GET("api/v1/iam/terms/accepted")
+    suspend fun acceptedTerms(): retrofit2.Response<AcceptedTermsDto>
+
     @POST("api/v1/iam/demo-pin")
     suspend fun demoPin(@Body body: DemoPinRequest): AuthTokenResponse
 
@@ -35,8 +41,14 @@ internal data class SignUpRequest(
     val password: String,
     val fullName: String,
     val role: String = "OPERATOR",
-    val organizationName: String? = null
+    val organizationName: String? = null,
+    val acceptTerms: Boolean = false,
+    val termsVersion: String? = null,
+    val termsLanguage: String? = null
 )
+
+internal data class TermsDto(val version: String, val language: String, val text: String)
+internal data class AcceptedTermsDto(val version: String, val language: String, val text: String, val acceptedAt: String)
 
 internal data class DemoPinRequest(val pin: String)
 
