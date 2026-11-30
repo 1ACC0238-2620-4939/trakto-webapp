@@ -1,77 +1,98 @@
 package pe.trako.traktoroute.features.operations.presentation
 
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import pe.trako.traktoroute.shared.presentation.view.components.SecondaryText
-import pe.trako.traktoroute.shared.presentation.view.components.SectionTitle
-import kotlin.math.max
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.doOnLayout
+import androidx.core.view.doOnAttach
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import okhttp3.Cache
+import okhttp3.OkHttpClient
+import org.maplibre.android.MapLibre
+import org.maplibre.android.camera.CameraUpdateFactory
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.geometry.LatLngBounds
+import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapLibreMapOptions
+import org.maplibre.android.maps.MapView
+import org.maplibre.android.maps.Style
+import org.maplibre.android.module.http.HttpRequestUtil
+import org.maplibre.android.style.sources.GeoJsonSource
+import pe.trako.traktoroute.R
+import java.io.File
+import kotlinx.coroutines.delay
 
-internal data class MapLatLng(val lat: Double, val lon: Double)
+private object RouteMapNetwork {
+    private var initialized = false
+    @Synchronized fun initialize(context: Context) {
+        if (initialized) return
+        MapLibre.getInstance(context.applicationContext)
+        // Dedicated MapLibre client: not the backend API client, no bearer tokens.
+        val http = OkHttpClient.Builder()
+            .cache(Cache(File(context.cacheDir, "trakto-map-http"), 32L * 1024 * 1024))
+            .addInterceptor { chain ->
+                val request = chain.request()
+                val identified = if (request.url.host == "tile.openstreetmap.org")
+                    request.newBuilder().header("User-Agent", "TraktoRoute-Android/1.0 (academic prototype)").build()
+                else request
+                chain.proceed(identified)
+            }.build()
+        HttpRequestUtil.setOkHttpClient(http)
+        initialized = true
+    }
+}
 
-internal object PolylineDecoder {
-    fun decode(encoded: String?): List<MapLatLng> {
-        if (encoded.isNullOrBlank()) return emptyList()
-        val points = mutableListOf<MapLatLng>()
-        var index = 0
-        val len = encoded.length
-        var lat = 0
-        var lng = 0
-        try {
-            while (index < len) {
-                var b: Int
-                var shift = 0
-                var result = 0
-                do {
-                    if (index >= len) return points
-                    b = encoded[index++].code - 63
-                    result = result or ((b and 0x1f) shl shift)
-                    shift += 5
-                } while (b >= 0x20)
-                val dlat = if ((result and 1) != 0) (result shr 1).inv() else (result shr 1)
-                lat += dlat
+private const val MAP_STYLE = """{
+  "version":8,
+  "sources":{
+    "osm":{"type":"raster","tiles":["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],"tileSize":256,"minzoom":0,"maxzoom":19,"attribution":"© OpenStreetMap contributors"},
+    "route-data":{"type":"geojson","data":{"type":"FeatureCollection","features":[]}}
+  },
+  "layers":[
+    {"id":"basemap","type":"raster","source":"osm"},
+    {"id":"route-line","type":"line","source":"route-data","filter":["==",["geometry-type"],"LineString"],"layout":{"line-cap":"round","line-join":"round"},"paint":{"line-color":"#0A4D8C","line-width":5}},
+    {"id":"pins","type":"circle","source":"route-data","filter":["==",["geometry-type"],"Point"],"paint":{"circle-color":["match",["get","kind"],"origin","#15803D","destination","#B91C1C","gps","#D97706","#64748B"],"circle-radius":8,"circle-stroke-color":"#FFFFFF","circle-stroke-width":2}}
+  ]
+}"""
 
-                shift = 0
-                result = 0
-                do {
-                    if (index >= len) return points
-                    b = encoded[index++].code - 63
-                    result = result or ((b and 0x1f) shl shift)
-                    shift += 5
-                } while (b >= 0x20)
-                val dlng = if ((result and 1) != 0) (result shr 1).inv() else (result shr 1)
-                lng += dlng
-
-                val latDeg = lat / 1e5
-                val lonDeg = lng / 1e5
-                if (latDeg in -90.0..90.0 && lonDeg in -180.0..180.0) {
-                    points.add(MapLatLng(latDeg, lonDeg))
-                }
-            }
-        } catch (_: Exception) {
-            return emptyList()
-        }
-        return points
+private class RouteMapLifecycle(private val view: MapView) : DefaultLifecycleObserver {
+    private var started = false
+    private var resumed = false
+    private var destroyed = false
+    override fun onStart(owner: LifecycleOwner) { if (!destroyed && !started) { view.onStart(); started = true } }
+    override fun onResume(owner: LifecycleOwner) { if (!destroyed && !resumed) { view.onResume(); resumed = true } }
+    override fun onPause(owner: LifecycleOwner) { if (resumed) { view.onPause(); resumed = false } }
+    override fun onStop(owner: LifecycleOwner) { if (started) { view.onStop(); started = false } }
+    override fun onDestroy(owner: LifecycleOwner) { dispose(owner) }
+    fun dispose(owner: LifecycleOwner) {
+        if (destroyed) return
+        onPause(owner); onStop(owner); view.onDestroy(); destroyed = true
     }
 }
 
@@ -83,92 +104,94 @@ internal fun RouteMapCanvas(
     lastGps: MapLatLng?,
     progressPercent: Int
 ) {
-    val routePoints = remember(encodedPolyline, origin, destination) {
-        val decoded = PolylineDecoder.decode(encodedPolyline)
-        if (decoded.size >= 2) decoded else emptyList()
-    }
-
-    val allPoints = remember(routePoints, origin, destination, lastGps) {
-        buildList {
-            addAll(routePoints)
-            add(origin)
-            add(destination)
-            if (lastGps != null) add(lastGps)
-        }
-    }
-
+    val points = remember(encodedPolyline) { RouteGeometry.route(encodedPolyline) }
+    val uriHandler = LocalUriHandler.current
+    var retry by remember { mutableIntStateOf(0) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionTitle("Esquema de ubicación · Avance $progressPercent%")
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(200.dp)
-                .background(Color(0xFFEDF3F8), RoundedCornerShape(12.dp))
-                .border(1.dp, Color(0xFFBBD0E3), RoundedCornerShape(12.dp))
-                .padding(12.dp)
-        ) {
-            Canvas(modifier = Modifier.fillMaxWidth().height(176.dp)) {
-                val minLat = allPoints.minOf { it.lat }
-                val maxLat = allPoints.maxOf { it.lat }
-                val minLon = allPoints.minOf { it.lon }
-                val maxLon = allPoints.maxOf { it.lon }
-                val latSpan = max(0.01, maxLat - minLat)
-                val lonSpan = max(0.01, maxLon - minLon)
-                val pad = 18f
-                val w = size.width - pad * 2
-                val h = size.height - pad * 2
-
-                // Subtle geographic grid
-                for (i in 1..3) {
-                    val y = size.height * i / 4f
-                    drawLine(Color(0xFFD5E2EE), Offset(0f, y), Offset(size.width, y), strokeWidth = 1f)
-                    val x = size.width * i / 4f
-                    drawLine(Color(0xFFD5E2EE), Offset(x, 0f), Offset(x, size.height), strokeWidth = 1f)
-                }
-
-                fun toOffset(p: MapLatLng): Offset {
-                    val nx = ((p.lon - minLon) / lonSpan).toFloat()
-                    val ny = 1f - ((p.lat - minLat) / latSpan).toFloat()
-                    return Offset(pad + nx * w, pad + ny * h)
-                }
-
-                val path = Path()
-                routePoints.forEachIndexed { idx, pt ->
-                    val off = toOffset(pt)
-                    if (idx == 0) path.moveTo(off.x, off.y) else path.lineTo(off.x, off.y)
-                }
-                drawPath(
-                    path = path,
-                    color = Color(0xFF0A4D8C),
-                    style = Stroke(width = 7f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-                )
-
-                // Origin pin (emerald)
-                val origOff = toOffset(origin)
-                drawCircle(Color(0xFF15803D), radius = 11f, center = origOff)
-                drawCircle(Color.White, radius = 4f, center = origOff)
-
-                // Destination pin (crimson)
-                val destOff = toOffset(destination)
-                drawCircle(Color(0xFFB91C1C), radius = 11f, center = destOff)
-                drawCircle(Color.White, radius = 4f, center = destOff)
-
-                // Real last GPS pin (amber/orange pulse)
-                lastGps?.let { gps ->
-                    val gpsOff = toOffset(gps)
-                    drawCircle(Color(0x44F59E0B), radius = 20f, center = gpsOff)
-                    drawCircle(Color(0xFFD97706), radius = 10f, center = gpsOff)
-                    drawCircle(Color.White, radius = 4f, center = gpsOff)
-                }
-            }
+        Text(stringResource(R.string.trk_map_progress, progressPercent.coerceIn(0, 100)), style = MaterialTheme.typography.titleMedium)
+        key(retry) {
+            InteractiveRouteMap(origin, destination, points, lastGps) { retry++ }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("● Origen", color = Color(0xFF15803D), style = MaterialTheme.typography.labelSmall)
-            Text("● Destino", color = Color(0xFFB91C1C), style = MaterialTheme.typography.labelSmall)
-            if (lastGps != null) {
-                Text("● Último GPS", color = Color(0xFFD97706), style = MaterialTheme.typography.labelSmall)
-            }
+        Text(stringResource(R.string.trk_map_legend), style = MaterialTheme.typography.bodySmall)
+        if (points.isEmpty()) Text(stringResource(R.string.trk_map_no_route), style = MaterialTheme.typography.bodySmall)
+        TextButton(onClick = { uriHandler.openUri("https://www.openstreetmap.org/copyright") }) {
+            Text("© OpenStreetMap contributors")
         }
-        SecondaryText(if (routePoints.isEmpty()) "Ruta vial no disponible. Se muestran las ubicaciones sin cartografía." else "Esquema de la ruta recibida · ${routePoints.size} puntos. Sin cartografía de fondo.")
     }
+}
+
+@Composable
+private fun InteractiveRouteMap(
+    origin: MapLatLng,
+    destination: MapLatLng,
+    route: List<MapLatLng>,
+    gps: MapLatLng?,
+    onRetry: () -> Unit
+) {
+    val context = LocalContext.current
+    val owner = LocalLifecycleOwner.current
+    val view = remember(context) {
+        RouteMapNetwork.initialize(context)
+        MapView(context, MapLibreMapOptions.createFromAttributes(context).textureMode(true)).apply { onCreate(null) }
+    }
+    var readyMap by remember(view) { mutableStateOf<MapLibreMap?>(null) }
+    var failed by remember(view) { mutableStateOf(false) }
+    var fitCounter by remember(view) { mutableIntStateOf(0) }
+    val geoJson = remember(origin, destination, route, gps) { RouteGeometry.geoJson(origin, destination, route, gps) }
+
+    DisposableEffect(view, owner) {
+        var disposed = false
+        val observer = RouteMapLifecycle(view)
+        val failure = MapView.OnDidFailLoadingMapListener { _ -> if (!disposed) failed = true }
+        view.addOnDidFailLoadingMapListener(failure)
+        owner.lifecycle.addObserver(observer)
+        view.getMapAsync { map ->
+            if (!disposed) {
+                map.setPrefetchZoomDelta(0)
+                map.setStyle(Style.Builder().fromJson(MAP_STYLE)) {
+                    if (!disposed) { readyMap = map; failed = false }
+                }
+            }
+        }
+        onDispose {
+            disposed = true
+            owner.lifecycle.removeObserver(observer)
+            view.removeOnDidFailLoadingMapListener(failure)
+            observer.dispose(owner)
+        }
+    }
+    LaunchedEffect(readyMap, geoJson) {
+        readyMap?.style?.getSourceAs<GeoJsonSource>("route-data")?.setGeoJson(geoJson)
+    }
+    // Fit on geometry/endpoint changes, not on each GPS refresh. Button allows manual refit.
+    LaunchedEffect(readyMap, origin, destination, route, fitCounter) {
+        val map = readyMap ?: return@LaunchedEffect
+        val points = RouteGeometry.bounds(origin, destination, route, gps)
+        if (points.isEmpty()) return@LaunchedEffect
+        delay(300)
+        view.doOnAttach { view.doOnLayout {
+            if (readyMap != map || !view.isAttachedToWindow) return@doOnLayout
+            if (points.size == 1) {
+                val p = points.first()
+                map.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(p.lat, p.lon), 13.0))
+            } else {
+                val builder = LatLngBounds.Builder()
+                points.forEach { builder.include(LatLng(it.lat, it.lon)) }
+                val bounds = builder.build()
+                val padding = (24 * view.resources.displayMetrics.density).toInt()
+                map.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds, padding))
+            }
+        } }
+    }
+    Box(Modifier.fillMaxWidth().height(280.dp)) {
+        AndroidView(factory = { view }, modifier = Modifier.matchParentSize())
+        if (readyMap == null || failed) Text(
+            stringResource(if (failed) R.string.trk_map_error else R.string.trk_map_loading),
+            modifier = Modifier.align(Alignment.TopStart).padding(8.dp),
+            style = MaterialTheme.typography.bodySmall
+        )
+    }
+    if (failed) Button(onClick = onRetry) { Text(stringResource(R.string.trk_map_retry)) }
+    else if (readyMap != null) TextButton(onClick = { fitCounter++ }) { Text(stringResource(R.string.trk_map_fit)) }
+    Text(stringResource(R.string.trk_map_connection_note), style = MaterialTheme.typography.bodySmall)
 }

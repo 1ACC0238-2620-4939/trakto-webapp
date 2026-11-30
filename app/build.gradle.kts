@@ -48,6 +48,7 @@ ksp {
 }
 
 dependencies {
+    implementation("org.maplibre.gl:android-sdk:11.11.0")
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.lifecycle.viewmodel.compose)

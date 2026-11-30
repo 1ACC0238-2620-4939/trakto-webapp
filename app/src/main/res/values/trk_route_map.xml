@@ -1,0 +1,10 @@
+<resources>
+    <string name="trk_map_progress">Route map · Progress %1$d%%</string>
+    <string name="trk_map_legend">Green: origin · Red: destination · Amber: last reported position</string>
+    <string name="trk_map_no_route">Road geometry unavailable. Only known positions are shown.</string>
+    <string name="trk_map_loading">Loading map…</string>
+    <string name="trk_map_error">Map loading failed.</string>
+    <string name="trk_map_retry">Retry map</string>
+    <string name="trk_map_fit">Fit route</string>
+    <string name="trk_map_connection_note">If the basemap is unavailable, check connectivity. Map data availability depends on the provider.</string>
+</resources>

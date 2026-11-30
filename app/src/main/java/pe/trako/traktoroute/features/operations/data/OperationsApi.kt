@@ -59,6 +59,7 @@ internal data class TripProgressDto(
     val destinationLongitude: Double?,
     val distanceKm: BigDecimal?,
     val durationMinutes: Int?,
+    @com.google.gson.annotations.SerializedName(value = "encodedPolyline", alternate = ["routeReference"])
     val routeReference: String?,
     val lastLatitude: Double?,
     val lastLongitude: Double?,
