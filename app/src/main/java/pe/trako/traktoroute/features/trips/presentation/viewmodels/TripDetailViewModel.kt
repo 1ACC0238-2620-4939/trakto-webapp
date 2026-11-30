@@ -41,8 +41,8 @@ internal class TripDetailViewModel(
             val name = driver?.let { selected -> currentProfiles.find { it.id == selected.profileId }?.fullName }
             TripDetail(
                 trip = trip,
-                driverLabel = name ?: driver?.licenseNumber ?: trip.driverId,
-                vehicleLabel = currentVehicles.find { it.id == trip.vehicleId }?.displayPlate ?: trip.vehicleId
+                driverLabel = name ?: driver?.licenseNumber ?: "Conductor no disponible",
+                vehicleLabel = currentVehicles.find { it.id == trip.vehicleId }?.displayPlate ?: "Vehículo no disponible"
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TripDetail())
@@ -66,9 +66,9 @@ internal class TripDetailViewModel(
     private fun loadAssignment() {
         viewModelScope.launch {
             refreshTogether(
-                { if (drivers.drivers.first().isEmpty()) drivers.refresh() },
-                { if (vehicles.vehicles.first().isEmpty()) vehicles.refresh() },
-                { if (profiles.profiles.first().isEmpty()) profiles.refresh() }
+                { drivers.refresh() },
+                { vehicles.refresh() },
+                { profiles.refresh() }
             )
         }
     }

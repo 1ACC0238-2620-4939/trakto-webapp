@@ -23,6 +23,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -46,7 +50,6 @@ import org.maplibre.android.module.http.HttpRequestUtil
 import org.maplibre.android.style.sources.GeoJsonSource
 import pe.trako.traktoroute.R
 import java.io.File
-import kotlinx.coroutines.delay
 
 private object RouteMapNetwork {
     private var initialized = false
@@ -137,13 +140,18 @@ private fun InteractiveRouteMap(
     var readyMap by remember(view) { mutableStateOf<MapLibreMap?>(null) }
     var failed by remember(view) { mutableStateOf(false) }
     var fitCounter by remember(view) { mutableIntStateOf(0) }
+    var rendered by remember(view) { mutableStateOf(false) }
+    var fullyVisible by remember(view) { mutableStateOf(false) }
+    val screenHeight = with(LocalDensity.current) { LocalConfiguration.current.screenHeightDp.dp.toPx() }
     val geoJson = remember(origin, destination, route, gps) { RouteGeometry.geoJson(origin, destination, route, gps) }
 
     DisposableEffect(view, owner) {
         var disposed = false
         val observer = RouteMapLifecycle(view)
         val failure = MapView.OnDidFailLoadingMapListener { _ -> if (!disposed) failed = true }
+        val renderedListener = MapView.OnDidFinishRenderingMapListener { _ -> if (!disposed) rendered = true }
         view.addOnDidFailLoadingMapListener(failure)
+        view.addOnDidFinishRenderingMapListener(renderedListener)
         owner.lifecycle.addObserver(observer)
         view.getMapAsync { map ->
             if (!disposed) {
@@ -157,6 +165,7 @@ private fun InteractiveRouteMap(
             disposed = true
             owner.lifecycle.removeObserver(observer)
             view.removeOnDidFailLoadingMapListener(failure)
+            view.removeOnDidFinishRenderingMapListener(renderedListener)
             observer.dispose(owner)
         }
     }
@@ -164,11 +173,11 @@ private fun InteractiveRouteMap(
         readyMap?.style?.getSourceAs<GeoJsonSource>("route-data")?.setGeoJson(geoJson)
     }
     // Fit on geometry/endpoint changes, not on each GPS refresh. Button allows manual refit.
-    LaunchedEffect(readyMap, origin, destination, route, fitCounter) {
+    LaunchedEffect(readyMap, rendered, fullyVisible, origin, destination, route, fitCounter) {
         val map = readyMap ?: return@LaunchedEffect
+        if (!rendered || !fullyVisible) return@LaunchedEffect
         val points = RouteGeometry.bounds(origin, destination, route, gps)
         if (points.isEmpty()) return@LaunchedEffect
-        delay(300)
         view.doOnAttach { view.doOnLayout {
             if (readyMap != map || !view.isAttachedToWindow) return@doOnLayout
             if (points.size == 1) {
@@ -183,7 +192,10 @@ private fun InteractiveRouteMap(
             }
         } }
     }
-    Box(Modifier.fillMaxWidth().height(280.dp)) {
+    Box(Modifier.fillMaxWidth().height(280.dp).onGloballyPositioned { coordinates ->
+        val top = coordinates.positionInWindow().y
+        fullyVisible = top >= 0f && top + coordinates.size.height <= screenHeight && coordinates.size.height > 0
+    }) {
         AndroidView(factory = { view }, modifier = Modifier.matchParentSize())
         if (readyMap == null || failed) Text(
             stringResource(if (failed) R.string.trk_map_error else R.string.trk_map_loading),
@@ -193,5 +205,5 @@ private fun InteractiveRouteMap(
     }
     if (failed) Button(onClick = onRetry) { Text(stringResource(R.string.trk_map_retry)) }
     else if (readyMap != null) TextButton(onClick = { fitCounter++ }) { Text(stringResource(R.string.trk_map_fit)) }
-    Text(stringResource(R.string.trk_map_connection_note), style = MaterialTheme.typography.bodySmall)
+    if (failed) Text(stringResource(R.string.trk_map_connection_note), style = MaterialTheme.typography.bodySmall)
 }
